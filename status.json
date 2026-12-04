@@ -1,1 +1,1 @@
-{"log": [{"t": "05:23", "who": "koord", "text": "Test: üretim başladı."}], "active": "koord", "text": "Test: üretim başladı.", "updated": "2026-12-04T05:23:26+03:00", "done": false}
+{"log": [{"t": "05:23", "who": "arastirmaci", "text": "Test: rakamları doğruluyorum."}, {"t": "05:23", "who": "koord", "text": "Test: üretim başladı."}], "active": "arastirmaci", "text": "Test: rakamları doğruluyorum.", "updated": "2026-12-04T05:23:52+03:00", "done": false}
