@@ -36,14 +36,8 @@ async function start(){
 async function finish(code, state){
   const verifier = load("etsy_v");
   if (!verifier || state !== load("etsy_s")) { m.innerHTML = `<h1 class="err">Oturum bulunamadı</h1><p>Bu sayfayı aynı tarayıcıda baştan aç.</p><a class="btn" href="${REDIRECT}">Baştan başla</a>`; return; }
-  history.replaceState(null, "", REDIRECT);
-  let refresh = null;
-  try {
-    const r = await fetch("https://api.etsy.com/v3/public/oauth/token", {method:"POST",
-      headers:{"Content-Type":"application/x-www-form-urlencoded"},
-      body:new URLSearchParams({grant_type:"authorization_code", client_id:CLIENT_ID, redirect_uri:REDIRECT, code, code_verifier:verifier})});
-    if (r.ok) refresh = (await r.json()).refresh_token;
-  } catch(e) {}
+  try { history.replaceState(null, "", REDIRECT); } catch(e) {}
+  const refresh = null;                                   // kod tarayıcıda harcanmaz: takası GitHub'daki iş akışı yapar
   const name = refresh ? "ETSY_REFRESH_TOKEN" : "ETSY_AUTH_CODE";
   const value = refresh ? refresh : code + "::" + verifier;
   m.innerHTML = `<h1 class="ok">Etsy izni alındı ✓</h1>
