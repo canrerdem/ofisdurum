@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CalumetDesign · Etsy bağlantısı</title>
+<style>
+:root{--bg:#FFF8F0;--ink:#1F2A44;--or:#F1641E;--mut:#6B7280}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,Inter,Arial,sans-serif}
+main{max-width:520px;margin:0 auto;padding:28px 18px}
+h1{font-size:26px;margin:0 0 6px} p{margin:8px 0} .mut{color:var(--mut);font-size:15px}
+.btn{display:block;width:100%;box-sizing:border-box;text-align:center;background:var(--or);color:#fff;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;text-decoration:none;margin:18px 0}
+.box{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:14px;word-break:break-all;font:14px/1.4 ui-monospace,Menlo,monospace}
+.ok{color:#15803D;font-weight:700} .err{color:#C00000;font-weight:700} ol{padding-left:20px}
+</style></head><body><main id="m"><h1>Etsy bağlantısı</h1><p class="mut">Yükleniyor…</p></main>
+<script>
+const CLIENT_ID = "6wccn8p5erge5m5isqri7zew";          // Etsy uygulama kimliği (herkese açık)
+const REDIRECT = "https://canrerdem.github.io/ofisdurum/etsy.html";
+const SCOPES = "listings_r listings_w listings_d shops_r shops_w transactions_r profile_r";
+const m = document.getElementById("m");
+const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rnd = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+function store(k,v){try{localStorage.setItem(k,v)}catch(e){}} function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function copyBox(id, text){
+  return `<div class="box" id="${id}"></div><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').textContent).then(()=>this.textContent='Kopyalandı ✓')">Kopyala</button>`;
+}
+async function start(){
+  const verifier = rnd(32), state = rnd(16);
+  store("etsy_v", verifier); store("etsy_s", state);
+  const ch = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const u = new URL("https://www.etsy.com/oauth/connect");
+  Object.entries({response_type:"code", redirect_uri:REDIRECT, scope:SCOPES, client_id:CLIENT_ID, state, code_challenge:ch, code_challenge_method:"S256"})
+    .forEach(([k,v]) => u.searchParams.set(k,v));
+  m.innerHTML = `<h1>CalumetDesign · Etsy bağlantısı</h1>
+    <p>Bu sayfa, Claude'un ürünleri senin mağazana yükleyebilmesi için Etsy'den tek seferlik izin alır.</p>
+    <a class="btn" href="${u.toString().replace(/scope=[^&]*/, s => s.replace(/\+/g, "%20"))}">Etsy'ye bağlan</a>
+    <p class="mut">Etsy'de giriş yapıp <b>Allow access</b>'e bas. Şifren bu sayfaya gelmez.</p>`;
+}
+async function finish(code, state){
+  const verifier = load("etsy_v");
+  if (!verifier || state !== load("etsy_s")) { m.innerHTML = `<h1 class="err">Oturum bulunamadı</h1><p>Bu sayfayı aynı tarayıcıda baştan aç.</p><a class="btn" href="${REDIRECT}">Baştan başla</a>`; return; }
+  history.replaceState(null, "", REDIRECT);
+  let refresh = null;
+  try {
+    const r = await fetch("https://api.etsy.com/v3/public/oauth/token", {method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({grant_type:"authorization_code", client_id:CLIENT_ID, redirect_uri:REDIRECT, code, code_verifier:verifier})});
+    if (r.ok) refresh = (await r.json()).refresh_token;
+  } catch(e) {}
+  const name = refresh ? "ETSY_REFRESH_TOKEN" : "ETSY_AUTH_CODE";
+  const value = refresh ? refresh : code + "::" + verifier;
+  m.innerHTML = `<h1 class="ok">Etsy izni alındı ✓</h1>
+    <p>Son adım: aşağıdaki değeri GitHub'a gizli olarak kaydet. ${refresh ? "" : "<b>10 dakika içinde</b> yap."}</p>
+    ${copyBox("v", "")}
+    <ol><li><a href="https://github.com/canrerdem/gundem-shorts/settings/secrets/actions/new" target="_blank">Bu linke dokun</a> (GitHub'da yeni gizli bilgi sayfası)</li>
+    <li><b>Name:</b> <code>${name}</code></li><li><b>Secret:</b> kopyaladığını yapıştır → <b>Add secret</b></li><li>Claude'a "kaydettim" yaz.</li></ol>
+    <p class="mut">Bu değeri sohbete yazma. Sadece GitHub'a kaydet.</p>`;
+  document.getElementById("v").textContent = value;
+  store("etsy_v", ""); store("etsy_s", "");
+}
+const q = new URLSearchParams(location.search);
+if (q.get("error")) m.innerHTML = `<h1 class="err">İzin verilmedi</h1><p>${q.get("error_description")||q.get("error")}</p><a class="btn" href="${REDIRECT}">Tekrar dene</a>`;
+else if (q.get("code")) finish(q.get("code"), q.get("state"));
+else start();
+</script></body></html>
